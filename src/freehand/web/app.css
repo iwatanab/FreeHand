@@ -1115,6 +1115,9 @@ body.resizing { cursor: col-resize; user-select: none; }
   .palette-option small { max-width: 36%; }
 }
 @media (hover: none), (pointer: coarse) {
+  /* iOS Safari zooms the page into a field under 16px when it takes focus, and leaves it zoomed */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select,
+      #next-question) { font-size: 16px !important; }
   .file-more, .code-bar button, .say .copy-all, .you .acts { opacity: 1; }
   .file-more { position: static; transform: none; pointer-events: auto; background: none; box-shadow: none; }
   .act, .code-bar button, .file-more { min-height: 32px; min-width: 32px; }
