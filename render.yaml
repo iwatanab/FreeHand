@@ -9,8 +9,10 @@ services:
     plan: starter
     healthCheckPath: /healthz
     envVars:
+      # @marnalun.bsky.social's DID rather than the handle, so a handle that later passes to someone else lets
+      # nobody in. They still sign in by typing the handle.
       - key: FREEHAND_ATPROTO_ACCOUNT
-        value: marnalun.bsky.social
+        value: did:plc:js3enkos2ja53ucd7zaqyqwy
       - key: FREEHAND_SESSION_SECRET
         generateValue: true
     disk:
