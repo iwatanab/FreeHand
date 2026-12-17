@@ -41,7 +41,9 @@ Issues = "https://github.com/microsoft/FreeHand/issues"
 freehand = "freehand.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "pyflakes>=3"]
+dev = ["pytest>=8", "pyflakes>=3", "cryptography>=42"]
+# `freehand web --hosted`: the AT Protocol sign-in signs its DPoP proofs with ES256, which the standard library lacks
+hosted = ["cryptography>=42"]
 copilot = ["microsoft-copilot-sdk==2.0.6; python_version >= '3.11'"]
 vertex = ["google-auth[requests]>=2,<3"]
 

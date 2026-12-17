@@ -20,8 +20,9 @@
   const token = given || stored();
   window.freehandAuthHeaders = () => ({ Authorization: `Bearer ${token}` });
   // state.js needs the saved UI state before app.js reads it. One blocking local ticket request keeps that order
-  // and avoids putting the session token in the script URL.
-  if (token) {
+  // and avoids putting the session token in the script URL. A hosted server (`freehand web --hosted`) has no token:
+  // its sign-in cookie goes with the request.
+  if (token || document.documentElement.hasAttribute("data-hosted")) {
     try {
       const request = new XMLHttpRequest();
       request.open("GET", "/api/ticket?scope=" + encodeURIComponent("/api/workbench/bootstrap.js"), false);

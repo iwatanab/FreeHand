@@ -243,6 +243,10 @@ section.folded > :not(.side-head, .side-mark) { display: none; }
                        color: var(--soft); }
 .side-foot #settings .i { color: var(--muted); }
 .side-foot #settings:hover { color: var(--ink); }
+/* `freehand web --hosted` adds this form beside Settings; the free space stays between it and the service */
+.side-foot #sign-out { flex: none; margin: 0 auto 0 0; }
+.side-foot #sign-out button { padding: 7px 10px; color: var(--muted); white-space: nowrap; }
+.side-foot #sign-out button:hover { color: var(--ink); }
 .quota-ring { flex: none; width: 14px; height: 14px; border-radius: 50%;
   background: conic-gradient(var(--fill-strong) calc((100 - var(--left)) * 1%), var(--ok) 0);
   -webkit-mask: radial-gradient(circle, transparent 4px, #000 4.5px);

@@ -104,11 +104,14 @@ view.unfolded = new Set();                            // projects showing every 
 view.next = recall("next", null);                     // the model and effort picked before there is a session
 
 // One fetch's answer, as api() and the group fetches both read one: a 401/403 is the page outliving its server
-// (STALE), anything else not-ok raises the server's message. The group fetches share this so they cannot show
-// "The request failed." where api() would say the page is stale. Not named "answer": tests assign that global.
+// (STALE), or on a hosted server its sign-in ending (signed_out, said by the server), anything else not-ok raises the
+// server's message. The group fetches share this so they cannot show "The request failed." where api() would say the
+// page is stale. Not named "answer": tests assign that global.
 const readResponse = async (response) => {
   const data = await response.json().catch(() => ({ error: `The server answered ${response.status}.` }));
-  if (response.status === 401 || response.status === 403) throw Object.assign(new Error(STALE), { code: "stale" });
+  if (response.status === 401 || response.status === 403) {
+    throw Object.assign(new Error(data.code === "signed_out" ? data.error : STALE), { code: "stale" });
+  }
   if (!response.ok) {
     throw Object.assign(new Error(data.error || "The request failed."), data, { httpStatus: response.status });
   }
