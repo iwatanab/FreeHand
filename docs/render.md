@@ -15,9 +15,10 @@ The repository carries everything Render needs: `render.yaml` (a [Blueprint](htt
 and the `Dockerfile` it builds.
 
 1. Push the repository to GitHub, GitLab or Bitbucket.
-2. In the Render Dashboard choose **New → Blueprint**, connect the repository and pick the branch to deploy.
-3. Check the values Render shows and choose **Apply**. Render builds the image, starts the service and gives it an
-   address such as `https://freehand-xxxx.onrender.com`.
+2. In the Render Dashboard choose **New → Blueprint** and **Connect** the repository. Give the Blueprint a name, pick
+   the branch to deploy, and leave **Blueprint Path** at `render.yaml`.
+3. Check the resources Render lists and choose **Deploy Blueprint**. Render builds the image, starts the service and
+   gives it an address such as `https://freehand-xxxx.onrender.com`.
 4. Open that address and sign in with your handle (`marnalun.bsky.social`, for example). You confirm on your
    account's own server, then come back signed in.
 5. In **Settings → Models**, add a model service with its API key. The key is saved on the service's disk.
