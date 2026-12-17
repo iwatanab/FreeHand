@@ -35,7 +35,9 @@ boundary around Freehand, and inside it every decision is the model's.
   stored in `~/.freehand/auth.json` (mode 0600). Commands run as you, so they can read it too. Sessions in `~/.freehand/sessions/` are plain text and contain
   everything the model saw, including any secret a command printed.
 - **The browser interface is local.** `freehand web` listens on 127.0.0.1 and answers only requests that carry the
-  token in the address it prints. Whoever has that address while it runs can run commands as you.
+  token in the address it prints. Whoever has that address while it runs can run commands as you. The exception is
+  `freehand web --hosted`, a public service that one AT Protocol account signs in to instead
+  ([render.md](render.md)): whoever signs in as that account can run commands on the service.
 - **MCP servers are yours.** They come from your own `config.json` or, in ACP sessions, from the connected client,
   never automatically from a repository. A call runs with your permissions like any other command. Client-supplied
   MCP connection details remain session-local; tool results can still contain secrets and become part of history.
