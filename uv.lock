@@ -456,8 +456,12 @@ copilot = [
     { name = "microsoft-copilot-sdk", marker = "python_full_version >= '3.11'" },
 ]
 dev = [
+    { name = "cryptography" },
     { name = "pyflakes" },
     { name = "pytest" },
+]
+hosted = [
+    { name = "cryptography" },
 ]
 vertex = [
     { name = "google-auth", extra = ["requests"] },
@@ -466,6 +470,8 @@ vertex = [
 [package.metadata]
 requires-dist = [
     { name = "anthropic", specifier = ">=1.13,<2" },
+    { name = "cryptography", marker = "extra == 'dev'", specifier = ">=42" },
+    { name = "cryptography", marker = "extra == 'hosted'", specifier = ">=42" },
     { name = "google-auth", extras = ["requests"], marker = "extra == 'vertex'", specifier = ">=2,<3" },
     { name = "microsoft-copilot-sdk", marker = "python_full_version >= '3.11' and extra == 'copilot'", specifier = "==2.0.6" },
     { name = "pillow", specifier = ">=12.3" },
@@ -474,7 +480,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=8" },
     { name = "rich", specifier = ">=13.7" },
 ]
-provides-extras = ["dev", "copilot", "vertex"]
+provides-extras = ["dev", "hosted", "copilot", "vertex"]
 
 [[package]]
 name = "google-auth"

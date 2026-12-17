@@ -11,6 +11,9 @@ Whoever can call this API can run commands as you, so three things keep it to th
   EventSource, downloads and the UI bootstrap) use short-lived, path-scoped tickets instead of the token;
 - the Host header must be this server's own, so a foreign name that was pointed at 127.0.0.1 (DNS rebinding) is
   refused, and a request that changes something must come from this server's own page (Origin).
+
+`freehand web --hosted` (hosted.py) is the exception: a public service behind an HTTPS proxy, where a sign-in with one
+AT Protocol account takes the place of the token and the tickets, and its public address that of 127.0.0.1.
 """
 from __future__ import annotations
 
@@ -248,6 +251,7 @@ class Hub:
         self.workbench = workbench.Workbench(self)
         self.html_previews = HTMLPreviews()
         self.on_shutdown: Any = None                 # a background server: how /api/shutdown stops it
+        self.hosted: Any = None                      # `--hosted`: the hosted.Gate in front of everything
 
     def issue_ticket(self, scope: str, held: str = "") -> str:
         """A value for one GET scope, so an image/PDF/EventSource URL does not have to carry the session token.
@@ -780,11 +784,15 @@ class Handler(BaseHTTPRequestHandler):
 
     # ---- who is asking -------------------------------------------------------------------------------------------- #
     def own_origin(self) -> set[str]:
+        if self.hub.hosted:
+            return {self.hub.hosted.origin}
         port = self.server.server_address[1]
         return {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
 
     def own_host(self) -> bool:
         """The Host header must be this server's own, before any static file is served too (DNS rebinding)."""
+        if self.hub.hosted:
+            return self.headers.get("Host", "") == self.hub.hosted.host
         return f"http://{self.headers.get('Host', '')}" in self.own_origin()
 
     def allowed(self, changing: bool, query: dict[str, str] | None = None, path: str = "") -> bool:
@@ -795,6 +803,8 @@ class Handler(BaseHTTPRequestHandler):
             return False
         if changing and (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
             return False                              # a plain form posted from another page cannot be JSON
+        if self.hub.hosted:                           # the sign-in cookie, sent with every request, is the credential
+            return bool(self.hub.hosted.signed_in(self.headers))
         if not changing and query:
             ticket = str(query.get("ticket") or "")
             if ticket and self.hub.ticket_allows(ticket, path):
@@ -846,6 +856,8 @@ class Handler(BaseHTTPRequestHandler):
         self.hub.active = time.time()
         url = urllib.parse.urlsplit(self.path)
         query = {k: v[0] for k, v in urllib.parse.parse_qs(url.query).items()}
+        if self.hub.hosted and self.hub.hosted.get(self, url.path, query):
+            return                                    # its health check, sign-in, and refusals before a sign-in
         if not self.own_host():
             self.reply(403, b"Not this server's host.\n", "text/plain; charset=utf-8")
             return
@@ -860,7 +872,7 @@ class Handler(BaseHTTPRequestHandler):
                                                                                "style-src 'unsafe-inline'"})
             return
         if url.path in STATIC:
-            if url.path == "/" and "token" in query:
+            if url.path == "/" and "token" in query and not self.hub.hosted:
                 ok = hmac.compare_digest(query["token"].encode(), self.hub.token.encode())
                 if not ok:
                     self.reply(403, b"This link is not valid for the running server.\n", "text/plain; charset=utf-8")
@@ -868,6 +880,8 @@ class Handler(BaseHTTPRequestHandler):
             data, kind = STATIC[url.path]
             if url.path == "/":
                 data = themed(data)
+                if self.hub.hosted:
+                    data = self.hub.hosted.index(data)
             self.reply(200, data, kind, {
                 "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: "
                                            # site icons of web links in replies (md.js `webIcon`)
@@ -989,7 +1003,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.json(linked_file_info(path))
             elif parts[3] == "file-preview":
                 info = file_preview(path)
-                if info["kind"] == "html":
+                if info["kind"] == "html" and hub.hosted:
+                    # the documents' own server is on this machine's loopback, out of a visitor's reach: the source
+                    info["kind"] = "text"
+                elif info["kind"] == "html":
                     info["preview_url"] = hub.html_previews.url(path)
                 self.json(info)
             else:
@@ -1097,6 +1114,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         self.hub.active = time.time()
+        if self.hub.hosted and self.hub.hosted.post(self, urllib.parse.urlsplit(self.path).path):
+            return
         if not self.allowed(changing=True):
             # the body is not read: the connection cannot carry another request, which would start inside it
             self.close_connection = True
@@ -1271,11 +1290,15 @@ class Handler(BaseHTTPRequestHandler):
         raise ApiError(404, "Not found.")
 
 
-def make_server(cwd: Path, port: int = 0) -> tuple[ThreadingHTTPServer, Hub]:
+def make_server(cwd: Path, port: int = 0, hosted: Any = None) -> tuple[ThreadingHTTPServer, Hub]:
+    """The server, on 127.0.0.1; with *hosted* (a hosted.Gate), where its public address says."""
     hub = Hub(cwd)
+    hub.hosted = hosted
     handler = type("FreehandHandler", (Handler,), {"hub": hub})
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), handler)
+    httpd = ThreadingHTTPServer((hosted.bind_host if hosted else "127.0.0.1", port), handler)
     httpd.daemon_threads = True
+    if hosted:
+        hosted.listening(httpd.server_address[1])
     close = httpd.server_close
 
     def close_workbench() -> None:

@@ -243,6 +243,10 @@ section.folded > :not(.side-head, .side-mark) { display: none; }
                        color: var(--soft); }
 .side-foot #settings .i { color: var(--muted); }
 .side-foot #settings:hover { color: var(--ink); }
+/* `freehand web --hosted` adds this form beside Settings; the free space stays between it and the service */
+.side-foot #sign-out { flex: none; margin: 0 auto 0 0; }
+.side-foot #sign-out button { padding: 7px 10px; color: var(--muted); white-space: nowrap; }
+.side-foot #sign-out button:hover { color: var(--ink); }
 .quota-ring { flex: none; width: 14px; height: 14px; border-radius: 50%;
   background: conic-gradient(var(--fill-strong) calc((100 - var(--left)) * 1%), var(--ok) 0);
   -webkit-mask: radial-gradient(circle, transparent 4px, #000 4.5px);
@@ -1115,6 +1119,9 @@ body.resizing { cursor: col-resize; user-select: none; }
   .palette-option small { max-width: 36%; }
 }
 @media (hover: none), (pointer: coarse) {
+  /* iOS Safari zooms the page into a field under 16px when it takes focus, and leaves it zoomed */
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]), textarea, select,
+      #next-question) { font-size: 16px !important; }
   .file-more, .code-bar button, .say .copy-all, .you .acts { opacity: 1; }
   .file-more { position: static; transform: none; pointer-events: auto; background: none; box-shadow: none; }
   .act, .code-bar button, .file-more { min-height: 32px; min-width: 32px; }

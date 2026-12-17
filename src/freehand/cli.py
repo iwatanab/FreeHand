@@ -946,13 +946,31 @@ def cmd_web(args: argparse.Namespace) -> int:
             print(str(exc), file=sys.stderr)
             return 1
         return 0
+    gate, port = None, args.port
+    if args.hosted:
+        from freehand import hosted
+        try:
+            gate = hosted.Gate.from_env()
+            port = port or int(os.environ.get("PORT") or 8080)   # hosts such as Render name the port in PORT
+        except (hosted.ConfigError, ValueError) as exc:
+            print(f"freehand web --hosted: {exc}", file=sys.stderr)
+            return 1
+        import signal                                # a host stops a service with SIGTERM: stop it as Ctrl-C does
+
+        def stop(*_: Any) -> None:
+            raise KeyboardInterrupt
+        signal.signal(signal.SIGTERM, stop)
     try:
-        httpd, hub = server.make_server(Path.cwd(), args.port)
+        httpd, hub = server.make_server(Path.cwd(), port, hosted=gate)
     except OSError as exc:
-        print(f"Could not listen on 127.0.0.1:{args.port} ({exc}).", file=sys.stderr)
+        print(f"Could not listen on {gate.bind_host if gate else '127.0.0.1'}:{port} ({exc}).", file=sys.stderr)
         return 1
     url = server.address(httpd, hub)
-    if args.json:                                    # one line for the program that started us
+    if gate:                                         # the address carries no token: the sign-in is the way in
+        print(f"Freehand {__version__} is at {gate.public_url}, for {gate.account} to sign in to"
+              + ("." if gate.lasting else " (sign-ins end when it restarts: FREEHAND_SESSION_SECRET is not set).")
+              + " Ctrl-C stops it.", flush=True)
+    elif args.json:                                  # one line for the program that started us
         print(json.dumps({"url": url, "version": __version__}), flush=True)
     else:
         print(f"Freehand {__version__} is at {url}\n"
@@ -1321,6 +1339,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--daemon", action="store_true", help=argparse.SUPPRESS)   # the background server itself
     p.add_argument("--json", action="store_true", help="print the address as one JSON line and open nothing "
                    "(what the desktop app uses)")
+    p.add_argument("--hosted", action="store_true",
+                   help="serve it as a public web service behind an HTTPS proxy, which only the AT Protocol account "
+                        "in FREEHAND_ATPROTO_ACCOUNT can sign in to (docs/render.md)")
     p.set_defaults(func=cmd_web)
     p = sub.add_parser("stats", help="token use: Freehand, and Codex and Claude Code from their local logs")
     p.add_argument("--days", type=float, default=7, help="period in days (default 7)")

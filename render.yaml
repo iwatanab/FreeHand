@@ -1,0 +1,21 @@
+# Render Blueprint: Freehand's browser interface as a public web service that only the AT Protocol account in
+# FREEHAND_ATPROTO_ACCOUNT can sign in to. See docs/render.md.
+services:
+  - type: web
+    name: freehand
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # A persistent disk needs a paid instance type; docs/render.md says what the free one loses.
+    plan: starter
+    healthCheckPath: /healthz
+    envVars:
+      # @marnalun.bsky.social's DID rather than the handle, so a handle that later passes to someone else lets
+      # nobody in. They still sign in by typing the handle.
+      - key: FREEHAND_ATPROTO_ACCOUNT
+        value: did:plc:js3enkos2ja53ucd7zaqyqwy
+      - key: FREEHAND_SESSION_SECRET
+        generateValue: true
+    disk:
+      name: freehand-data
+      mountPath: /data
+      sizeGB: 5
